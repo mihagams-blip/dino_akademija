@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartice dinozavrov — Dino Akademija</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  /* ─────────────────────────────────────────────────────────────────────
+     Starševski kontaktni list. Ni otroški UI: tu je dovoljen scroll in tu
+     je dovoljena ena sama signalna barva.
+
+     --dev-alert je EDINA barva na tej strani, ki je ni v css/tokens.css.
+     V otroški paleti rdeče namenoma ni (barva nikoli ne nosi pomena, glej
+     art-bible §2), pregled vsebine pa mora napako kričati. Ta token živi
+     samo tu in ne sme nikoli priti v js/ ali css/.
+     ───────────────────────────────────────────────────────────────────── */
+  :root {
+    --dev-alert: hsl(4 64% 58%);
+    --dev-alert-dim: hsl(4 44% 22%);
+    --sheet-max: 1180px;
+  }
+
+  body { overflow: auto; }
+
+  main {
+    max-width: var(--sheet-max);
+    margin-inline: auto;
+    padding: var(--sp-6) var(--sp-4) var(--sp-8);
+    padding-left: max(var(--sp-4), var(--safe-l));
+    padding-right: max(var(--sp-4), var(--safe-r));
+  }
+
+  /* ── Glava ─────────────────────────────────────────────────────────── */
+
+  header { margin-bottom: var(--sp-6); }
+  h1 { font: 600 var(--fs-title)/1.15 var(--font-ui); margin-bottom: var(--sp-2); }
+  .lead {
+    font: 400 var(--fs-body)/1.5 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 62%, transparent);
+    max-width: 62ch;
+  }
+  .lead code {
+    font: 500 0.86em/1.6 ui-monospace, Menlo, monospace;
+    background: var(--night-700);
+    padding: 1px 6px;
+    border-radius: 6px;
+    color: var(--lantern-300);
+  }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    margin-top: var(--sp-5);
+  }
+  .stat {
+    flex: 1 1 160px;
+    background: color-mix(in srgb, var(--night-600) 76%, transparent);
+    box-shadow: 0 0 0 1px var(--night-500) inset;
+    border-radius: var(--r-md);
+    padding: var(--sp-4);
+  }
+  .stat b { display: block; font: 600 30px/1.1 var(--font-ui); color: var(--lantern-400); }
+  .stat[data-bad] b { color: var(--dev-alert); }
+  .stat span {
+    display: block;
+    margin-top: var(--sp-1);
+    font: 400 var(--fs-small)/1.4 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 58%, transparent);
+  }
+
+  .tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+  .tool {
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 0 var(--sp-5);
+    border: 0;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--night-600) 88%, transparent);
+    box-shadow: 0 0 0 1px var(--night-500) inset;
+    color: var(--bone-50);
+    font: 600 var(--fs-small)/1 var(--font-ui);
+    cursor: pointer;
+    transition: transform var(--dur-micro) var(--ease-micro), opacity var(--dur-micro) var(--ease-micro);
+    touch-action: manipulation;
+  }
+  .tool[data-on] { background: var(--lantern-500); color: var(--ink-900); box-shadow: none; }
+  .tool[data-press] { transform: scale(0.955); }
+
+  /* ── Mreža kartic ──────────────────────────────────────────────────── */
+
+  .grid {
+    display: grid;
+    gap: var(--sp-4);
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    margin-top: var(--sp-6);
+  }
+  .card {
+    background: var(--bone-50);
+    color: var(--ink-900);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    box-shadow: var(--sh-float);
+    display: flex;
+    flex-direction: column;
+  }
+  .card[hidden] { display: none; }
+
+  /* Slika: kamnita plast + vektorska silhueta. Fotografija se položi čez,
+     če datoteka obstaja; če je ni, plast ostane in kartica ni videti počena. */
+  .plate {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(120% 100% at 50% 12%, var(--bone-100) 0%, var(--bone-300) 78%, color-mix(in srgb, var(--bone-300) 72%, var(--ink-600)) 100%);
+  }
+  .plate svg { width: 78%; height: 78%; opacity: 0.82; }
+  .plate img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--dur-ui) var(--ease-ui);
+  }
+  .plate img[data-ready] { opacity: 1; }
+  .plate .noimg {
+    position: absolute;
+    left: var(--sp-3);
+    bottom: var(--sp-3);
+    font: 500 12px/1 var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink-600) 74%, transparent);
+  }
+  .plate .arch {
+    position: absolute;
+    right: var(--sp-3);
+    bottom: var(--sp-3);
+    font: 500 12px/1 ui-monospace, Menlo, monospace;
+    color: color-mix(in srgb, var(--ink-600) 60%, transparent);
+  }
+
+  .body { padding: var(--sp-4); display: grid; gap: var(--sp-3); }
+
+  .names { display: grid; gap: 2px; }
+  .names .sl { font: 700 22px/1.15 var(--font-learn); letter-spacing: 0.02em; }
+  .names .en { font: 400 var(--fs-small)/1.3 var(--font-ui); color: var(--ink-600); }
+  .names .latin { font: 400 italic 13px/1.3 var(--font-ui); color: color-mix(in srgb, var(--ink-600) 76%, transparent); }
+
+  .badges { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .badge {
+    font: 600 12px/1 var(--font-ui);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 7px 10px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--bone-300) 70%, transparent);
+    color: var(--ink-600);
+  }
+  .badge[data-kind="odd"] { background: var(--jade-600); color: var(--bone-50); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    text-align: left;
+    padding: 5px 0;
+    font: 400 var(--fs-small)/1.35 var(--font-ui);
+    vertical-align: baseline;
+    border-bottom: 1px solid color-mix(in srgb, var(--bone-300) 70%, transparent);
+  }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  th { width: 38%; color: var(--ink-600); font-weight: 400; }
+  td { font-weight: 600; }
+  td .alt { display: block; font-weight: 400; color: var(--ink-600); }
+
+  .fact {
+    font: 400 var(--fs-small)/1.45 var(--font-learn);
+    color: var(--ink-900);
+  }
+  .fact .en { display: block; margin-top: var(--sp-1); color: var(--ink-600); font-family: var(--font-ui); }
+
+  /* ── Mostiček in revizija ──────────────────────────────────────────── */
+
+  .bench {
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--bone-100) 88%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bone-300) 88%, transparent) inset;
+    padding: var(--sp-3);
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .bench[data-bad] {
+    background: color-mix(in srgb, var(--dev-alert) 12%, var(--bone-50));
+    box-shadow: 0 0 0 2px var(--dev-alert) inset;
+  }
+  .row { display: grid; gap: 3px; }
+  .row .text { font: 400 var(--fs-small)/1.35 var(--font-learn); }
+  .row .math {
+    font: 500 12px/1.45 ui-monospace, Menlo, monospace;
+    color: var(--ink-600);
+  }
+  .row[data-bad] .math { color: var(--dev-alert); font-weight: 700; }
+  .flag {
+    display: inline-block;
+    font: 700 11px/1 var(--font-ui);
+    letter-spacing: 0.08em;
+    padding: 5px 8px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--jade-600) 18%, transparent);
+    color: var(--jade-600);
+    margin-right: 6px;
+  }
+  .flag[data-bad] { background: var(--dev-alert); color: var(--bone-50); }
+
+  /* ── Podnožje ──────────────────────────────────────────────────────── */
+
+  footer {
+    margin-top: var(--sp-7);
+    padding-top: var(--sp-5);
+    border-top: 1px solid var(--night-600);
+    font: 400 var(--fs-small)/1.6 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 58%, transparent);
+  }
+  footer h2 { font: 600 18px/1.2 var(--font-ui); color: var(--lantern-400); margin-bottom: var(--sp-2); }
+  footer ul { margin: 0; padding-left: 1.1em; }
+  footer .clear { color: var(--jade-400); font-weight: 600; }
+  footer .bad { color: var(--dev-alert); font-weight: 600; }
+  footer a { color: var(--lantern-300); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plate img, .tool { transition-duration: 1ms; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Kartice dinozavrov</h1>
+    <p class="lead">
+      Vseh 22 živali v obeh jezikih, kot jih vidi otrok v muzeju. Vsak mostiček
+      (<em>»Težak kot 7 slonov.«</em>) je preverjen z istim revizorjem, ki ga uporablja
+      dino kviz — <code>benchmarkAudit()</code> iz <code>js/modes/dinoquiz.js</code>.
+      Račun mora držati na ±15 % glede na <code>lengthM</code> oz. <code>weightKg</code>;
+      kar ne drži, je obarvano rdeče. To je pregled pred podpisom vsebine.
+    </p>
+    <div class="summary" id="summary"></div>
+    <div class="tools">
+      <button class="tool" type="button" id="filter-all" data-on>Vse kartice</button>
+      <button class="tool" type="button" id="filter-bad">Samo napake</button>
+    </div>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Kartice"></section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script type="module">
+import { DINOS, BENCHMARK_ANCHORS } from '../js/content/dinos.js';
+import { DICTS, formatNumber } from '../js/content/i18n.js';
+import { benchmarkAudit, silhouetteSvg, archetypeOf } from '../js/modes/dinoquiz.js';
+
+const SL = DICTS.sl.strings;
+const EN = DICTS.en.strings;
+
+/** Barva silhuet pride iz tokena — na tej strani ni trdih barv razen --dev-alert. */
+const INK = getComputedStyle(document.documentElement).getPropertyValue('--ink-900').trim();
+
+const ANCHOR_BY_KEY = new Map(BENCHMARK_ANCHORS.map((a) => [a.key, a]));
+
+/* ── Pomožno ──────────────────────────────────────────────────────────── */
+
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'text') node.textContent = String(v);
+    else if (k === 'html') node.innerHTML = v;
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const kid of kids) if (kid) node.append(kid);
+  return node;
+}
+
+/** Dvojezična vrstica tabele: slovensko krepko, angleško pod njim. */
+function dataRow(label, slValue, enValue) {
+  return el(
+    'tr',
+    {},
+    el('th', { text: label, scope: 'row' }),
+    el('td', {}, el('span', { text: slValue }), enValue ? el('span', { class: 'alt', text: enValue }) : null)
+  );
+}
+
+function meters(value) {
+  return `${formatNumber(value, 'sl')} m`;
+}
+
+function kilos(value) {
+  return `${formatNumber(value, 'sl')} kg`;
+}
+
+function lived(dino, dict, code) {
+  const range = `${formatNumber(dino.mya[0], code)}–${formatNumber(dino.mya[1], code)}`;
+  const template = dict.count.mya.few || dict.count.mya.other;
+  return template.replace('{n}', range);
+}
+
+const GROUP_LABEL = {
+  dinosaur: 'dinozaver',
+  pterosaur: 'leteči plazilec (NI dinozaver)',
+  'marine-reptile': 'morski plazilec (NI dinozaver)'
+};
+
+/* ── Revizija mostičkov ───────────────────────────────────────────────── */
+
+/**
+ * Ena vrstica revizije: stavek, prepoznano sidro in izračun.
+ * Prikažemo tudi, KAKO je izračunano, da je napaka takoj razumljiva.
+ */
+function benchRow(dino, code) {
+  const audit = benchmarkAudit(dino, code);
+  const row = el('div', { class: 'row' });
+  if (!audit.ok) row.setAttribute('data-bad', '');
+
+  const label = code === 'sl' ? 'SL' : 'EN';
+  row.append(
+    el(
+      'p',
+      { class: 'text' },
+      el('span', { class: 'flag', 'data-bad': audit.ok ? null : true, text: label }),
+      document.createTextNode(audit.text || '— mostiček manjka —')
+    )
+  );
+
+  let math;
+  if (!audit.count && audit.reason === 'noNumber') {
+    math = 'v stavku ni števila — mostička ni mogoče preveriti';
+  } else if (!audit.anchor) {
+    math = `število ${audit.count}, sidra ni v BENCHMARK_ANCHORS (dodaj osnovo besede)`;
+  } else if (audit.actual === null) {
+    math = `sidro ${audit.anchor.key}: manjka mera ${audit.dim}`;
+  } else {
+    const dimLabel = audit.dim === 'length' ? 'lengthM' : 'weightKg';
+    const unit = audit.dim === 'length' ? 'm' : 'kg';
+    math =
+      `${audit.count} × ${audit.anchor.key} (${formatNumber(audit.anchor.value, 'sl')} ${unit})` +
+      ` = ${formatNumber(Number(audit.expected.toFixed(2)), 'sl')} ${unit}` +
+      ` · ${dimLabel} = ${formatNumber(audit.actual, 'sl')} ${unit}` +
+      ` · odstopanje ${formatNumber(Number((audit.delta * 100).toFixed(1)), 'sl')} %` +
+      (audit.ok ? '' : ' — NAD 15 %');
+  }
+  row.append(el('p', { class: 'math', text: math }));
+  return { row, audit };
+}
+
+/* ── Kartica ──────────────────────────────────────────────────────────── */
+
+function buildCard(dino) {
+  const sl = benchRow(dino, 'sl');
+  const en = benchRow(dino, 'en');
+  // Jezika se morata ujemati: isto sidro, isto število. Razhajanje je napaka
+  // prevoda, tudi če vsak jezik zase račun zdrži.
+  const mismatch =
+    sl.audit.count !== en.audit.count ||
+    (sl.audit.anchor && en.audit.anchor && sl.audit.anchor.key !== en.audit.anchor.key);
+  const bad = !sl.audit.ok || !en.audit.ok || mismatch;
+
+  const plate = el('div', { class: 'plate' });
+  // Silhueta pride kot niz iz moda; vstavimo jo prek začasnega ovoja, da v
+  // DOM pride pravo <svg> vozlišče in ne HTML niz.
+  const svg = silhouetteSvg(dino.id, INK);
+  if (svg) {
+    const holder = el('div', { html: svg });
+    if (holder.firstElementChild) plate.append(holder.firstElementChild);
+  }
+  plate.append(el('span', { class: 'arch', text: archetypeOf(dino.id) || 'brez silhuete' }));
+
+  const missing = el('span', { class: 'noimg', text: 'slika še ni narejena' });
+  plate.append(missing);
+  const img = el('img', { src: `../assets/img/${dino.image}`, alt: '', decoding: 'async', loading: 'lazy' });
+  img.addEventListener('load', () => {
+    img.dataset.ready = '';
+    missing.remove();
+  });
+  img.addEventListener('error', () => img.remove());
+  plate.append(img);
+
+  const table = el(
+    'table',
+    {},
+    el(
+      'tbody',
+      {},
+      dataRow(`${SL.museum.fact.diet} / ${EN.museum.fact.diet}`, SL.museum.diet[dino.diet], EN.museum.diet[dino.diet]),
+      dataRow(`${SL.museum.fact.period} / ${EN.museum.fact.period}`, SL.museum.period[dino.period], EN.museum.period[dino.period]),
+      dataRow(`${SL.museum.fact.lived} / ${EN.museum.fact.lived}`, lived(dino, SL, 'sl'), lived(dino, EN, 'en')),
+      dataRow(`${SL.museum.fact.length} / ${EN.museum.fact.length}`, meters(dino.lengthM), `${formatNumber(dino.lengthM, 'en')} m`),
+      dataRow('Višina / Height', meters(dino.heightM), `${formatNumber(dino.heightM, 'en')} m`),
+      dataRow(`${SL.museum.fact.weight} / ${EN.museum.fact.weight}`, kilos(dino.weightKg), `${formatNumber(dino.weightKg, 'en')} kg`)
+    )
+  );
+
+  const bench = el('div', { class: 'bench', 'data-bad': bad ? true : null }, sl.row, en.row);
+  if (mismatch) {
+    bench.append(
+      el('p', { class: 'math', text: 'SL in EN mostiček se ne ujemata (drugo število ali drugo sidro).' })
+    );
+  }
+
+  const card = el(
+    'article',
+    { class: 'card', 'data-id': dino.id, 'data-bad': bad ? true : null },
+    plate,
+    el(
+      'div',
+      { class: 'body' },
+      el(
+        'div',
+        { class: 'names' },
+        el('span', { class: 'sl', text: dino.name.sl }),
+        el('span', { class: 'en', text: dino.name.en }),
+        el('span', { class: 'latin', text: dino.latin })
+      ),
+      el(
+        'div',
+        { class: 'badges' },
+        el('span', {
+          class: 'badge',
+          'data-kind': dino.group === 'dinosaur' ? null : 'odd',
+          text: GROUP_LABEL[dino.group] || dino.group
+        }),
+        el('span', { class: 'badge', text: dino.id })
+      ),
+      table,
+      el(
+        'p',
+        { class: 'fact' },
+        document.createTextNode(dino.fact.sl),
+        el('span', { class: 'en', text: dino.fact.en })
+      ),
+      bench
+    )
+  );
+
+  return { card, bad, sl: sl.audit, en: en.audit, mismatch };
+}
+
+/* ── Izris ────────────────────────────────────────────────────────────── */
+
+const grid = document.getElementById('grid');
+const results = DINOS.map(buildCard);
+for (const r of results) grid.append(r.card);
+
+const badCount = results.filter((r) => r.bad).length;
+const anchorsUsed = new Set();
+for (const r of results) {
+  if (r.sl.anchor) anchorsUsed.add(r.sl.anchor.key);
+  if (r.en.anchor) anchorsUsed.add(r.en.anchor.key);
+}
+
+const summary = document.getElementById('summary');
+const stats = [
+  { n: String(DINOS.length), label: 'kartic v zbirki' },
+  { n: `${results.length - badCount}/${results.length}`, label: 'mostičkov drži (±15 %)', bad: badCount > 0 },
+  { n: String(DINOS.filter((d) => d.group !== 'dinosaur').length), label: 'nista dinozavra' },
+  { n: `${anchorsUsed.size}/${BENCHMARK_ANCHORS.length}`, label: 'uporabljenih sider' }
+];
+for (const s of stats) {
+  summary.append(
+    el('div', { class: 'stat', 'data-bad': s.bad ? true : null }, el('b', { text: s.n }), el('span', { text: s.label }))
+  );
+}
+
+/* ── Podnožje s seznamom napak ────────────────────────────────────────── */
+
+const footer = document.getElementById('footer');
+footer.append(el('h2', { text: 'Izid pregleda' }));
+if (!badCount) {
+  footer.append(
+    el('p', { class: 'clear', text: 'Vsi mostički držijo. Vsebina je pripravljena za podpis.' })
+  );
+} else {
+  footer.append(el('p', { class: 'bad', text: `Popraviti je treba ${badCount} kartic.` }));
+  const list = el('ul', {});
+  for (const r of results.filter((x) => x.bad)) {
+    const dino = DINOS.find((d) => d.id === r.card.dataset.id);
+    const why = [];
+    if (!r.sl.ok) why.push('SL mostiček ne drži');
+    if (!r.en.ok) why.push('EN mostiček ne drži');
+    if (r.mismatch) why.push('SL in EN se ne ujemata');
+    list.append(el('li', { text: `${dino.name.sl} — ${why.join(', ')}` }));
+  }
+  footer.append(list);
+}
+footer.append(
+  el('p', {
+    text:
+      'Silhuete so vektorske in nastanejo v js/modes/dinoquiz.js. Fotografije se pokažejo, ' +
+      'takoj ko datoteke pridejo v assets/img/dinos/; do takrat kartica stoji na kamniti plasti.'
+  })
+);
+
+/* ── Filter (pointer dogodki po pointerId, nikoli click) ──────────────── */
+
+const buttons = { all: document.getElementById('filter-all'), bad: document.getElementById('filter-bad') };
+
+function applyFilter(mode) {
+  for (const r of results) r.card.hidden = mode === 'bad' && !r.bad;
+  for (const [key, btn] of Object.entries(buttons)) {
+    if (key === mode) btn.setAttribute('data-on', '');
+    else btn.removeAttribute('data-on');
+  }
+}
+
+function bindTap(btn, action) {
+  let pid = null;
+  btn.addEventListener('pointerdown', (e) => {
+    if (pid !== null) return;
+    pid = e.pointerId;
+    btn.setAttribute('data-press', '');
+    btn.setPointerCapture(pid);
+  });
+  const release = (e, run) => {
+    if (pid === null || e.pointerId !== pid) return;
+    pid = null;
+    btn.removeAttribute('data-press');
+    if (run) action();
+  };
+  btn.addEventListener('pointerup', (e) => release(e, true));
+  btn.addEventListener('pointercancel', (e) => release(e, false));
+}
+
+bindTap(buttons.all, () => applyFilter('all'));
+bindTap(buttons.bad, () => applyFilter('bad'));
+</script>
+</body>
+</html>

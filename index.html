@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1e2e">
+<meta name="color-scheme" content="dark">
+<title>Dino Akademija</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scenes.css">
+<link rel="stylesheet" href="css/widgets.css">
+</head>
+<body>
+
+<!-- Napake vidne na telefonu (ni konzole) — vzorec iz zadnji-spust -->
+<div id="err" role="alert" hidden></div>
+
+<div id="stage">
+  <!-- Ilustrirano okolje: večplastne scene s parallax globino -->
+  <div id="scene-layer" aria-hidden="true"></div>
+  <!-- Delci (prah, iskre, sled prsta) — en sam deljen canvas -->
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <!-- Vinjeta nad ilustracijo, pod UI -->
+  <div id="vignette" aria-hidden="true"></div>
+  <!-- Zasloni (DOM) -->
+  <main id="ui" role="main"></main>
+  <!-- Modali, slovesnost, starševski kotiček -->
+  <div id="overlay"></div>
+</div>
+
+<script>
+  // Zgodnji lovilec napak — pred moduli, da ujame tudi sintaksne napake.
+  (function () {
+    var box = document.getElementById('err');
+    function show(msg) {
+      box.hidden = false;
+      box.textContent = String(msg).slice(0, 400);
+    }
+    window.addEventListener('error', function (e) {
+      show((e.message || 'napaka') + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      show('promise: ' + ((e.reason && e.reason.message) || e.reason));
+    });
+    box.addEventListener('click', function () { box.hidden = true; });
+  })();
+</script>
+
+<script type="module" src="js/app/main.js"></script>
+</body>
+</html>

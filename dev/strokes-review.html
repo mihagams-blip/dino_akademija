@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poteze glifov — pregled</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  /* Pregledna stran je RAZVOJNO orodje: kontrole tukaj smejo biti navadni
+     gumbi s click-om. Namenjena je staršu, ki preveri, ali se vrstni red potez
+     ujema s tistim, kar otrok piše v šoli. */
+
+  html, body { height: auto; }
+  body {
+    overflow: auto;
+    background:
+      radial-gradient(120% 70% at 50% 0%, var(--night-700), transparent 62%),
+      var(--night-900);
+    padding: calc(var(--safe-t) + var(--sp-5)) var(--sp-5) var(--sp-8);
+  }
+
+  .wrap { max-width: 1180px; margin-inline: auto; }
+
+  header.top { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-5); }
+  header.top h1 { font: 600 var(--fs-title)/1.15 var(--font-ui); }
+  header.top p { max-width: 68ch; font: 400 var(--fs-body)/1.55 var(--font-ui); color: color-mix(in srgb, var(--bone-50) 68%, transparent); }
+  header.top b { color: var(--lantern-400); font-weight: 600; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-5); }
+  .btn {
+    -webkit-appearance: none; appearance: none; border: 0;
+    padding: 10px var(--sp-4); min-height: 40px;
+    border-radius: var(--r-pill);
+    font: 600 15px/1 var(--font-ui);
+    color: var(--bone-50);
+    background: color-mix(in srgb, var(--night-600) 90%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-500);
+    cursor: pointer;
+  }
+  .btn[data-on] { color: var(--night-900); background: var(--lantern-400); box-shadow: none; }
+  .btn:hover { filter: brightness(1.12); }
+
+  .status {
+    margin-bottom: var(--sp-5);
+    padding: var(--sp-4);
+    border-radius: var(--r-md);
+    font: 400 var(--fs-small)/1.6 var(--font-ui);
+    background: color-mix(in srgb, var(--night-800) 92%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-600);
+    color: color-mix(in srgb, var(--bone-50) 74%, transparent);
+  }
+  .status b { color: var(--lantern-400); font-weight: 600; }
+  .status .bad { color: var(--lantern-300); font-weight: 600; }
+
+  /* ── Kartica glifa ──────────────────────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: var(--sp-4);
+  }
+  .grid + h2 { margin-top: var(--sp-7); }
+  h2 {
+    font: 600 20px/1.2 var(--font-ui);
+    color: var(--lantern-400);
+    margin: var(--sp-6) 0 var(--sp-3);
+  }
+
+  .card {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--night-700) 74%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-600);
+  }
+  .card > figure {
+    margin: 0;
+    border-radius: var(--r-sm);
+    background: linear-gradient(176deg, var(--bone-50) 45%, var(--bone-100));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bone-300) 70%, transparent);
+    overflow: hidden;
+  }
+  .card svg { display: block; width: 100%; height: auto; }
+  .card .name {
+    display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2);
+    font: 600 15px/1 var(--font-ui);
+    color: var(--bone-50);
+  }
+  .card .name em {
+    font: 400 13px/1 var(--font-ui);
+    font-style: normal;
+    color: color-mix(in srgb, var(--bone-50) 52%, transparent);
+  }
+  .card ol {
+    margin: 0; padding-left: 1.35em;
+    font: 400 13px/1.5 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 62%, transparent);
+  }
+  .card[data-flag] { box-shadow: inset 0 0 0 2px var(--lantern-500); }
+
+  /* Pomožne črte pisave */
+  .rule { stroke: var(--bone-300); stroke-width: 0.6; opacity: 0.85; }
+  .rule--base { stroke-width: 0.9; }
+  .ghost { fill: var(--ink-900); opacity: 0.12; }
+  body[data-ghost="off"] .ghost { display: none; }
+
+  .sv-stroke { fill: none; stroke: var(--ink-900); stroke-linecap: round; stroke-linejoin: round; }
+  .sv-arrow { fill: none; stroke: var(--ink-900); stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+  .sv-disc { fill: var(--lantern-500); }
+  .sv-num { fill: var(--night-900); font: 600 6.4px/1 var(--font-ui); text-anchor: middle; }
+  body[data-numbers="off"] .sv-disc,
+  body[data-numbers="off"] .sv-num { display: none; }
+
+  /* Izris po vrsti — samo za pregled, zato je animacija dolžine tu dovoljena. */
+  body[data-play="on"] .sv-stroke,
+  body[data-play="on"] .sv-arrow,
+  body[data-play="on"] .sv-disc,
+  body[data-play="on"] .sv-num { animation-fill-mode: both; }
+  body[data-play="on"] .sv-stroke {
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: var(--len);
+    animation-name: draw;
+    animation-duration: var(--dur);
+    animation-delay: var(--delay);
+    animation-timing-function: linear;
+  }
+  body[data-play="on"] .sv-arrow,
+  body[data-play="on"] .sv-disc,
+  body[data-play="on"] .sv-num {
+    animation-name: appear;
+    animation-duration: 160ms;
+    animation-delay: var(--delay);
+    animation-timing-function: var(--ease-ui);
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes appear { from { opacity: 0; } }
+
+  /* ── Poudarek b/d ───────────────────────────────────────────────────── */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--sp-4);
+    padding: var(--sp-4);
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--night-800) 86%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-600);
+  }
+  .pair p { font: 400 var(--fs-small)/1.6 var(--font-ui); color: color-mix(in srgb, var(--bone-50) 72%, transparent); text-align: center; }
+  .pair p strong { color: var(--lantern-400); }
+  .pair-fig {
+    max-width: 240px;
+    margin: 0 auto var(--sp-3);
+    border-radius: var(--r-md);
+    background: linear-gradient(176deg, var(--bone-50) 45%, var(--bone-100));
+    overflow: hidden;
+  }
+
+  @media (max-width: 480px) {
+    body { padding-inline: var(--sp-3); }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+  }
+</style>
+</head>
+<body data-ghost="on" data-numbers="on" data-play="off">
+<div class="wrap">
+
+  <header class="top">
+    <h1>Poteze glifov — pregled</h1>
+    <p>
+      Vseh <b>58</b> glifov (velike A–Ž in male a–ž), kot jih otrok obriše s prstom.
+      Številka je <b>vrstni red poteze</b>, puščica <b>smer</b>. Siva senca zadaj je prava
+      črka iz pisave <b>Andika</b> — poteze morajo ležati v njej.
+    </p>
+    <p>
+      Pravilo: od zgoraj navzdol, od leve proti desni, prečka nazadnje.
+      Če se pri vas v šoli katera črka piše drugače, povejte — podatki so v
+      <b>js/content/strokes.js</b>.
+    </p>
+  </header>
+
+  <div class="tools">
+    <button class="btn" id="t-ghost" data-on type="button">Senca Andike</button>
+    <button class="btn" id="t-numbers" data-on type="button">Številke potez</button>
+    <button class="btn" id="t-play" type="button">Izriši po vrsti</button>
+    <button class="btn" id="t-replay" type="button">Ponovi izris</button>
+  </div>
+
+  <div class="status" id="status">Nalagam …</div>
+
+  <h2>Zamenjava b / d — jedro vaje</h2>
+  <div class="pair" id="pair"></div>
+
+  <h2>Velike črke</h2>
+  <div class="grid" id="grid-upper"></div>
+
+  <h2>Male črke</h2>
+  <div class="grid" id="grid-lower"></div>
+
+</div>
+
+<script type="module">
+import { STROKES, GLYPHS_UPPER, GLYPHS_LOWER, METRICS } from '../js/content/strokes.js';
+import { DICTS } from '../js/content/i18n.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const U = 100;                    // enotski kvadrat -> 100 enot viewBox-a
+const SPEED = 0.55;               // enot na milisekundo pri izrisu po vrsti
+
+const svg = (tag, attrs) => {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+  return el;
+};
+
+/* ── Senca prave Andike ──────────────────────────────────────────────────
+   Velikost pisave izmerimo iz višine velikih črk, da se senca ujame z našim
+   merilom (CAP…BASE). Če meritev ni na voljo, senco tiho izpustimo. */
+async function capRatio() {
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = '200px Andika';
+    const m = ctx.measureText('H');
+    const ratio = m.actualBoundingBoxAscent / 200;
+    return Number.isFinite(ratio) && ratio > 0.3 && ratio < 1.2 ? ratio : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function polyLength(points) {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return total;
+}
+
+function pathData(points) {
+  return points.map(([x, y], i) => (i ? 'L' : 'M') + (x * U).toFixed(2) + ' ' + (y * U).toFixed(2)).join(' ');
+}
+
+/** Puščica na koncu poteze — smer je enako pomembna kot vrstni red. */
+function arrowData(points) {
+  const end = points[points.length - 1];
+  let prev = points[0];
+  for (let i = points.length - 2; i >= 0; i -= 1) {
+    if (Math.hypot(end[0] - points[i][0], end[1] - points[i][1]) > 0.03) { prev = points[i]; break; }
+  }
+  const dx = end[0] - prev[0];
+  const dy = end[1] - prev[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const arm = 0.05;
+  const px = end[0] * U;
+  const py = end[1] * U;
+  const ax = (end[0] - ux * arm - uy * arm) * U;
+  const ay = (end[1] - uy * arm + ux * arm) * U;
+  const bx = (end[0] - ux * arm + uy * arm) * U;
+  const by = (end[1] - uy * arm - ux * arm) * U;
+  return `M${ax.toFixed(2)} ${ay.toFixed(2)} L${px.toFixed(2)} ${py.toFixed(2)} L${bx.toFixed(2)} ${by.toFixed(2)}`;
+}
+
+/** Točka na poti, oddaljena `dist` od začetka (za odmik prekrivajočih številk). */
+function walk(points, dist) {
+  let left = dist;
+  for (let i = 1; i < points.length; i += 1) {
+    const seg = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    if (seg >= left) {
+      const t = seg === 0 ? 0 : left / seg;
+      return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+    }
+    left -= seg;
+  }
+  return points[points.length - 1];
+}
+
+/** Mnogo črk (A B D E F M N P R) ima dve potezi z istim začetkom — številka
+    druge bi se skrila pod prvo, zato jo odmaknemo naprej po njeni lastni poti. */
+function spotFor(points, placed) {
+  for (let tries = 0; tries < 4; tries += 1) {
+    const p = walk(points, tries * 0.055);
+    if (!placed.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.085)) return p;
+  }
+  return walk(points, 0.165);
+}
+
+function buildFigure(glyph, ratio, big) {
+  const data = STROKES[glyph];
+  const root = svg('svg', { viewBox: `0 0 ${U} ${U}`, role: 'img', 'aria-label': 'Poteze za ' + glyph });
+
+  // Pomožne črte: x-višina in osnovna črta.
+  root.append(
+    svg('line', { class: 'rule', x1: 4, x2: U - 4, y1: METRICS.XH * U, y2: METRICS.XH * U, 'stroke-dasharray': '2 3' }),
+    svg('line', { class: 'rule rule--base', x1: 4, x2: U - 4, y1: METRICS.BASE * U, y2: METRICS.BASE * U })
+  );
+
+  if (ratio) {
+    const text = svg('text', {
+      class: 'ghost',
+      x: U / 2,
+      y: METRICS.BASE * U,
+      'text-anchor': 'middle',
+      style: `font-family: var(--font-learn); font-size: ${(((METRICS.BASE - METRICS.CAP) * U) / ratio).toFixed(2)}px;`
+    });
+    text.textContent = glyph;
+    root.append(text);
+  }
+
+  let delay = 0;
+  const placed = [];
+  data.strokes.forEach((stroke, index) => {
+    const len = polyLength(stroke.points) * U;
+    const dur = Math.max(120, len / SPEED);
+    const fade = 0.9 - (index / Math.max(1, data.strokes.length)) * 0.5;
+
+    const path = svg('path', {
+      class: 'sv-stroke',
+      d: pathData(stroke.points),
+      'stroke-width': big ? 7.5 : 6.4,
+      opacity: fade.toFixed(2),
+      style: `--len:${len.toFixed(1)}; --dur:${dur.toFixed(0)}ms; --delay:${delay.toFixed(0)}ms;`
+    });
+    root.append(path);
+
+    if (!stroke.dot) {
+      root.append(
+        svg('path', {
+          class: 'sv-arrow',
+          d: arrowData(stroke.points),
+          'stroke-width': big ? 2.6 : 2.2,
+          style: `--delay:${(delay + dur).toFixed(0)}ms;`
+        })
+      );
+    }
+
+    const [sx, sy] = spotFor(stroke.points, placed);
+    placed.push([sx, sy]);
+    root.append(
+      svg('circle', {
+        class: 'sv-disc',
+        cx: (sx * U).toFixed(2),
+        cy: (sy * U).toFixed(2),
+        r: big ? 6.2 : 5.4,
+        style: `--delay:${delay.toFixed(0)}ms;`
+      })
+    );
+    const num = svg('text', {
+      class: 'sv-num',
+      x: (sx * U).toFixed(2),
+      y: (sy * U + (big ? 2.3 : 2.1)).toFixed(2),
+      style: `--delay:${delay.toFixed(0)}ms; font-size:${big ? 7.4 : 6.4}px;`
+    });
+    num.textContent = String(index + 1);
+    root.append(num);
+
+    delay += dur + 90;
+  });
+
+  return root;
+}
+
+function buildCard(glyph, ratio) {
+  const data = STROKES[glyph];
+  const card = document.createElement('article');
+  card.className = 'card';
+
+  const figure = document.createElement('figure');
+  figure.append(buildFigure(glyph, ratio, false));
+
+  const name = document.createElement('div');
+  name.className = 'name';
+  const label = document.createElement('span');
+  label.textContent = glyph;
+  const meta = document.createElement('em');
+  meta.textContent = data.strokes.length + (data.strokes.length === 1 ? ' poteza' : data.strokes.length === 2 ? ' potezi' : data.strokes.length <= 4 ? ' poteze' : ' potez');
+  name.append(label, meta);
+
+  const list = document.createElement('ol');
+  for (const stroke of data.strokes) {
+    const li = document.createElement('li');
+    li.textContent = stroke.hint;
+    list.append(li);
+  }
+
+  card.append(figure, name, list);
+  return card;
+}
+
+/* ── Izris ───────────────────────────────────────────────────────────────── */
+
+const ratio = await capRatio();
+
+const upper = document.getElementById('grid-upper');
+const lower = document.getElementById('grid-lower');
+for (const g of GLYPHS_UPPER) upper.append(buildCard(g, ratio));
+for (const g of GLYPHS_LOWER) lower.append(buildCard(g, ratio));
+
+// b / d posebej in veliko: to je razlog, da sledenje sploh obstaja.
+const pair = document.getElementById('pair');
+for (const [glyph, note] of [
+  ['b', '<strong>b</strong> se začne s <strong>palico</strong>, trebušček pride za njo.'],
+  ['d', '<strong>d</strong> se začne s <strong>krogcem</strong>, palica pride za njim.']
+]) {
+  const cell = document.createElement('div');
+  const figure = document.createElement('figure');
+  figure.className = 'pair-fig';
+  figure.append(buildFigure(glyph, ratio, true));
+  const p = document.createElement('p');
+  p.innerHTML = note;
+  cell.append(figure, p);
+  pair.append(cell);
+}
+
+/* ── Preverba pokritosti glede na slovarja ───────────────────────────────── */
+
+const need = new Set();
+for (const code of ['sl', 'en']) {
+  for (const entry of DICTS[code].letters) {
+    need.add(entry.letter);
+    need.add(entry.letter.toLowerCase());
+  }
+}
+const missing = [...need].filter((g) => !STROKES[g]);
+const extra = Object.keys(STROKES).filter((g) => !need.has(g));
+
+const status = document.getElementById('status');
+const parts = [
+  `Glifov v <b>strokes.js</b>: <b>${Object.keys(STROKES).length}</b> (velike ${GLYPHS_UPPER.length}, male ${GLYPHS_LOWER.length}).`,
+  missing.length
+    ? `<span class="bad">Manjkajo za sl+en: ${missing.join(' ')}</span>`
+    : 'Vse črke iz slovenskega in angleškega slovarja so pokrite.',
+  extra.length ? `Dodatni glifi (niso v slovarjih): ${extra.join(' ')}` : '',
+  ratio ? '' : '<span class="bad">Sence Andike ni: meritev pisave v tem brskalniku ni na voljo.</span>'
+].filter(Boolean);
+status.innerHTML = parts.join(' ');
+
+for (const g of missing) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.flag = '';
+  card.textContent = 'Manjka: ' + g;
+  (g === g.toUpperCase() ? upper : lower).append(card);
+}
+
+/* ── Kontrole ────────────────────────────────────────────────────────────── */
+
+function toggle(id, attr) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('click', () => {
+    const on = document.body.dataset[attr] === 'on';
+    document.body.dataset[attr] = on ? 'off' : 'on';
+    btn.toggleAttribute('data-on', !on);
+  });
+}
+toggle('t-ghost', 'ghost');
+toggle('t-numbers', 'numbers');
+toggle('t-play', 'play');
+
+document.getElementById('t-replay').addEventListener('click', () => {
+  document.body.dataset.play = 'off';
+  void document.body.offsetWidth; // vsili ponoven zagon animacij
+  document.body.dataset.play = 'on';
+  document.getElementById('t-play').setAttribute('data-on', '');
+});
+</script>
+</body>
+</html>

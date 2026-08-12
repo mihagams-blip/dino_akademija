@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Preverba pisav — Dino Akademija</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  body { overflow: auto; }
+  main { padding: var(--sp-5) var(--sp-4) var(--sp-8); max-width: 520px; margin-inline: auto; }
+  h2 { font: 600 var(--fs-title)/1.2 var(--font-ui); margin: var(--sp-6) 0 var(--sp-3); color: var(--lantern-400); }
+  .card {
+    background: var(--bone-50);
+    border-radius: var(--r-lg);
+    padding: var(--sp-5);
+    box-shadow: var(--sh-float);
+    margin-bottom: var(--sp-4);
+  }
+  .glyphs { font-family: var(--font-learn); color: var(--ink-900); font-size: 44px; line-height: 1.5; letter-spacing: .06em; }
+  .glyphs.b { font-weight: 700; }
+  .huge { font-family: var(--font-learn); color: var(--ink-900); font-size: 132px; line-height: 1; text-align: center; }
+  .pair { display: flex; gap: var(--sp-5); justify-content: center; }
+  .ui { font-family: var(--font-ui); font-size: 22px; line-height: 1.5; }
+  .w400 { font-weight: 400; } .w500 { font-weight: 500; } .w600 { font-weight: 600; } .w700 { font-weight: 700; }
+  .note { font: 400 var(--fs-small)/1.5 var(--font-ui); color: color-mix(in srgb, var(--bone-50) 62%, transparent); margin-bottom: var(--sp-4); }
+  .fallback-test { font-family: var(--font-learn); font-size: 30px; color: var(--ink-900); }
+  .fallback-test span { outline: 1px dashed var(--bone-300); padding: 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h2>Andika — učna vsebina</h2>
+  <p class="note">Ključno: enonadstropni <b>a</b> in <b>g</b>, razločljiva <b>l</b> / <b>I</b> / <b>1</b>, pravilni Č Š Ž.</p>
+
+  <div class="card">
+    <div class="glyphs">A B C Č D E F G H I J K L M</div>
+    <div class="glyphs">N O P R S Š T U V Z Ž</div>
+    <div class="glyphs">a b c č d e f g h i j k l m</div>
+    <div class="glyphs">n o p r s š t u v z ž</div>
+    <div class="glyphs">0 1 2 3 4 5 6 7 8 9</div>
+  </div>
+
+  <div class="card">
+    <div class="glyphs b">A B C Č Š Ž a b c č š ž 0 1 2 3</div>
+  </div>
+
+  <div class="card">
+    <p class="fallback-test">Razločljivost: <span>l</span> <span>I</span> <span>1</span> <span>|</span> &nbsp; <span>0</span> <span>O</span> &nbsp; <span>b</span> <span>d</span> <span>p</span> <span>q</span></p>
+  </div>
+
+  <div class="card">
+    <div class="huge">a g</div>
+    <div class="pair"><div class="huge">Č</div><div class="huge">Š</div><div class="huge">Ž</div></div>
+  </div>
+
+  <div class="card">
+    <div class="huge">M</div>
+  </div>
+
+  <h2>Fredoka — vmesnik</h2>
+  <div class="card" style="background: var(--night-600); color: var(--bone-50);">
+    <p class="ui w400">Računam do 20 — čeprav še ne znam vsega.</p>
+    <p class="ui w500">Velike črke · Male črke</p>
+    <p class="ui w600">Izkopavanje je za danes končano.</p>
+    <p class="ui w700">Muzej: 3 od 22 fosilov</p>
+    <p class="ui w600">Tiranozaver · Brahiozaver · Triceratops</p>
+  </div>
+
+  <h2>Kontrast učne površine</h2>
+  <div class="card">
+    <p style="font-family: var(--font-learn); color: var(--ink-900); font-size: 26px; margin:0;">
+      Ink 900 na Bone 50 — razmerje kontrasta ~15.8:1
+    </p>
+    <p style="font-family: var(--font-ui); color: var(--ink-600); font-size: 18px; margin: 12px 0 0;">
+      Ink 600 na Bone 50 — sekundarno besedilo
+    </p>
+  </div>
+
+  <div class="card" style="background: var(--night-800);">
+    <p style="font-family: var(--font-ui); color: var(--bone-50); font-size: 20px; margin:0;">Bone 50 na Night 800</p>
+    <p style="font-family: var(--font-ui); color: var(--lantern-400); font-size: 20px; margin: 8px 0 0;">Lantern 400 na Night 800</p>
+  </div>
+
+  <h2>Gumbi</h2>
+  <div style="display:flex; gap: var(--sp-3); flex-wrap: wrap;">
+    <button class="btn">Začni</button>
+    <button class="btn btn--quiet">Nazaj</button>
+    <button class="btn btn--ghost">Preskoči</button>
+  </div>
+</main>
+</body>
+</html>

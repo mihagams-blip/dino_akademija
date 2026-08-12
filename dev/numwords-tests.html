@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>numwords — preizkus besednih oblik</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  /* Razvojna stran. Barva tu SME nositi pomen (kršitev art-bible §2 velja samo
+     za otroški UI), a rdeče v paleti ni in trdih hex vrednosti ne pišemo —
+     zato je "prav" jade, "narobe" svetilkino zlato, oboje še z ✓ / ✗, tako da
+     je razlika berljiva tudi brez barve. */
+
+  html, body { height: auto; }
+  body {
+    overflow: auto;
+    background:
+      radial-gradient(120% 70% at 50% 0%, var(--night-700), transparent 62%),
+      var(--night-900);
+    padding: calc(var(--safe-t) + var(--sp-5)) var(--sp-4) var(--sp-8);
+  }
+
+  main { max-width: 980px; margin-inline: auto; }
+
+  h1 { font: 600 var(--fs-title)/1.15 var(--font-ui); margin-bottom: var(--sp-2); }
+  .lead {
+    font: 400 var(--fs-small)/1.6 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 66%, transparent);
+    max-width: 72ch;
+    margin-bottom: var(--sp-5);
+  }
+  .lead code {
+    font: 500 13px/1.6 ui-monospace, Menlo, monospace;
+    background: var(--night-700);
+    color: var(--lantern-300);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  /* ── Povzetek ──────────────────────────────────────────────────────────── */
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    align-items: center;
+    padding: var(--sp-4);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--night-600) 80%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-500);
+    margin-bottom: var(--sp-6);
+  }
+  .summary b { font: 600 22px/1.1 var(--font-ui); }
+  .summary .chip {
+    font: 600 15px/1 var(--font-ui);
+    padding: 10px var(--sp-4);
+    border-radius: var(--r-pill);
+  }
+  .summary .chip[data-state="pass"] { background: var(--jade-600); color: var(--bone-50); }
+  .summary .chip[data-state="fail"] { background: var(--lantern-500); color: var(--night-900); }
+  .summary .meta {
+    font: 400 var(--fs-small)/1.4 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 62%, transparent);
+  }
+
+  /* ── Skupine ───────────────────────────────────────────────────────────── */
+  section { margin-bottom: var(--sp-7); }
+  section > h2 {
+    font: 600 20px/1.2 var(--font-ui);
+    color: var(--lantern-400);
+    margin-bottom: var(--sp-1);
+  }
+  section > p.note {
+    font: 400 var(--fs-small)/1.5 var(--font-ui);
+    color: color-mix(in srgb, var(--bone-50) 60%, transparent);
+    margin-bottom: var(--sp-3);
+    max-width: 72ch;
+  }
+
+  .rows { display: grid; gap: 2px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 28px 7.5ch 1fr;
+    gap: var(--sp-3);
+    align-items: baseline;
+    padding: 8px var(--sp-3);
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--night-700) 70%, transparent);
+  }
+  .row[data-edge] { box-shadow: inset 2px 0 0 var(--lantern-400); }
+  .row[data-state="fail"] { background: color-mix(in srgb, var(--lantern-700) 34%, var(--night-800)); }
+
+  .row .mark { font: 700 16px/1.4 var(--font-ui); }
+  .row[data-state="pass"] .mark { color: var(--jade-400); }
+  .row[data-state="fail"] .mark { color: var(--lantern-400); }
+
+  .row .n {
+    font: 500 14px/1.4 ui-monospace, Menlo, monospace;
+    color: var(--lantern-300);
+    text-align: right;
+  }
+  .row .words { font: 400 15px/1.45 var(--font-learn); letter-spacing: 0.02em; }
+  .row .words[data-got] { display: block; color: var(--lantern-400); }
+  .row .words[data-got]::before {
+    content: "dobil: ";
+    font: 500 12px/1.4 var(--font-ui);
+    letter-spacing: 0;
+    color: color-mix(in srgb, var(--bone-50) 55%, transparent);
+  }
+
+  /* ── Kosi in ključi ────────────────────────────────────────────────────── */
+  .chunks { display: grid; gap: var(--sp-2); }
+  .chunkline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--night-700) 70%, transparent);
+  }
+  .chunkline .n { min-width: 8ch; font: 500 14px/1.4 ui-monospace, Menlo, monospace; color: var(--lantern-300); }
+  .chunk {
+    display: grid;
+    gap: 1px;
+    padding: 6px 10px;
+    border-radius: var(--r-sm);
+    background: var(--night-600);
+  }
+  .chunk[data-joined] { box-shadow: inset 2px 0 0 var(--jade-400); }
+  .chunk .txt { font: 400 15px/1.2 var(--font-learn); }
+  .chunk .key { font: 500 11px/1.3 ui-monospace, Menlo, monospace; color: color-mix(in srgb, var(--bone-50) 55%, transparent); }
+
+  .keys {
+    font: 500 12px/1.9 ui-monospace, Menlo, monospace;
+    color: color-mix(in srgb, var(--bone-50) 70%, transparent);
+    word-spacing: 6px;
+    padding: var(--sp-3);
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--night-700) 70%, transparent);
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>numwords — preizkus</h1>
+  <p class="lead">
+    Preverja <code>js/content/numwords-sl.js</code> in <code>js/content/numwords-en.js</code>.
+    Pričakovane oblike so zapisane ročno iz slovničnih pravil, ne iz modula —
+    zato je to edini dokaz pravilnosti. Zlata črta ob levem robu označuje robne
+    primere iz naloge. Rdeče v paleti ni; napaka je zlata z znakom ✗.
+  </p>
+
+  <div class="summary" id="summary"></div>
+  <div id="out"></div>
+</main>
+
+<script type="module">
+import * as sl from '../js/content/numwords-sl.js';
+import * as en from '../js/content/numwords-en.js';
+
+/* Robni primeri, ki jih naloga zahteva — v izpisu so posebej označeni. */
+const EDGE = new Set([0, 10, 11, 15, 20, 21, 82, 100, 101, 200, 999, 1000, 1001, 2000, 3050, 4382, 33000, 100000, 999999, 1000000]);
+
+/* ── Slovenščina ───────────────────────────────────────────────────────────
+   Pravila: inverzija enic (82 = dvainosemdeset), skupaj do stotic
+   (322 = tristodvaindvajset), "tisoč" samostojno (33 000 = triintrideset tisoč),
+   množitelj 1 pri tisočicah izpade (1 000 = tisoč), "dva tisoč" (moška oblika). */
+const SL_CASES = [
+  [0, 'nič'], [1, 'ena'], [2, 'dva'], [3, 'tri'], [4, 'štiri'], [5, 'pet'],
+  [6, 'šest'], [7, 'sedem'], [8, 'osem'], [9, 'devet'],
+  [10, 'deset'], [11, 'enajst'], [12, 'dvanajst'], [13, 'trinajst'], [14, 'štirinajst'],
+  [15, 'petnajst'], [16, 'šestnajst'], [17, 'sedemnajst'], [18, 'osemnajst'], [19, 'devetnajst'],
+  [20, 'dvajset'], [21, 'enaindvajset'], [22, 'dvaindvajset'], [25, 'petindvajset'],
+  [30, 'trideset'], [33, 'triintrideset'], [40, 'štirideset'], [44, 'štiriinštirideset'],
+  [50, 'petdeset'], [60, 'šestdeset'], [70, 'sedemdeset'], [80, 'osemdeset'],
+  [82, 'dvainosemdeset'], [90, 'devetdeset'], [99, 'devetindevetdeset'],
+  [100, 'sto'], [101, 'stoena'], [110, 'stodeset'], [111, 'stoenajst'], [120, 'stodvajset'],
+  [199, 'stodevetindevetdeset'], [200, 'dvesto'], [201, 'dvestoena'], [222, 'dvestodvaindvajset'],
+  [300, 'tristo'], [322, 'tristodvaindvajset'], [400, 'štiristo'], [500, 'petsto'],
+  [600, 'šeststo'], [700, 'sedemsto'], [800, 'osemsto'], [900, 'devetsto'],
+  [999, 'devetstodevetindevetdeset'],
+  [1000, 'tisoč'], [1001, 'tisoč ena'], [1010, 'tisoč deset'], [1100, 'tisoč sto'],
+  [1500, 'tisoč petsto'], [2000, 'dva tisoč'], [2001, 'dva tisoč ena'], [3000, 'tri tisoč'],
+  [3050, 'tri tisoč petdeset'], [4000, 'štiri tisoč'],
+  [4382, 'štiri tisoč tristodvainosemdeset'],
+  [5555, 'pet tisoč petstopetinpetdeset'],
+  [9999, 'devet tisoč devetstodevetindevetdeset'],
+  [10000, 'deset tisoč'], [12000, 'dvanajst tisoč'], [20000, 'dvajset tisoč'],
+  [21000, 'enaindvajset tisoč'], [33000, 'triintrideset tisoč'],
+  [45678, 'petinštirideset tisoč šeststooseminsedemdeset'],
+  [90909, 'devetdeset tisoč devetstodevet'],
+  [99999, 'devetindevetdeset tisoč devetstodevetindevetdeset'],
+  [100000, 'sto tisoč'], [100001, 'sto tisoč ena'],
+  [123456, 'stotriindvajset tisoč štiristošestinpetdeset'],
+  [250000, 'dvestopetdeset tisoč'], [500000, 'petsto tisoč'],
+  [999999, 'devetstodevetindevetdeset tisoč devetstodevetindevetdeset'],
+  [1000000, 'milijon']
+];
+
+/* Sklanjatev milijona (dvojina!). Nad pogodbenim obsegom, a pravilo je pravilo. */
+const SL_MILLIONS = [
+  [1000000, 'milijon'],
+  [1000001, 'milijon ena'],
+  [1234567, 'milijon dvestoštiriintrideset tisoč petstosedeminšestdeset'],
+  [2000000, 'dva milijona'],
+  [3000000, 'trije milijoni'],
+  [4000000, 'štirje milijoni'],
+  [5000000, 'pet milijonov'],
+  [12000000, 'dvanajst milijonov'],
+  [22000000, 'dvaindvajset milijonov']
+];
+
+/* ── Angleščina ────────────────────────────────────────────────────────────
+   Vezaj pri deseticah, brez "and", množitelj 1 se NE izpusti. */
+const EN_CASES = [
+  [0, 'zero'], [1, 'one'], [2, 'two'], [5, 'five'], [9, 'nine'],
+  [10, 'ten'], [11, 'eleven'], [12, 'twelve'], [13, 'thirteen'], [15, 'fifteen'],
+  [18, 'eighteen'], [19, 'nineteen'], [20, 'twenty'], [21, 'twenty-one'], [22, 'twenty-two'],
+  [30, 'thirty'], [33, 'thirty-three'], [40, 'forty'], [50, 'fifty'], [60, 'sixty'],
+  [70, 'seventy'], [80, 'eighty'], [82, 'eighty-two'], [90, 'ninety'], [99, 'ninety-nine'],
+  [100, 'one hundred'], [101, 'one hundred one'], [110, 'one hundred ten'],
+  [115, 'one hundred fifteen'], [120, 'one hundred twenty'],
+  [200, 'two hundred'], [222, 'two hundred twenty-two'], [300, 'three hundred'],
+  [322, 'three hundred twenty-two'], [500, 'five hundred'], [900, 'nine hundred'],
+  [999, 'nine hundred ninety-nine'],
+  [1000, 'one thousand'], [1001, 'one thousand one'], [1010, 'one thousand ten'],
+  [1100, 'one thousand one hundred'], [2000, 'two thousand'], [3000, 'three thousand'],
+  [3050, 'three thousand fifty'], [4000, 'four thousand'],
+  [4382, 'four thousand three hundred eighty-two'],
+  [5555, 'five thousand five hundred fifty-five'],
+  [9999, 'nine thousand nine hundred ninety-nine'],
+  [10000, 'ten thousand'], [12000, 'twelve thousand'], [20000, 'twenty thousand'],
+  [21000, 'twenty-one thousand'], [33000, 'thirty-three thousand'],
+  [45678, 'forty-five thousand six hundred seventy-eight'],
+  [90909, 'ninety thousand nine hundred nine'],
+  [99999, 'ninety-nine thousand nine hundred ninety-nine'],
+  [100000, 'one hundred thousand'], [100001, 'one hundred thousand one'],
+  [123456, 'one hundred twenty-three thousand four hundred fifty-six'],
+  [250000, 'two hundred fifty thousand'],
+  [999999, 'nine hundred ninety-nine thousand nine hundred ninety-nine'],
+  [1000000, 'one million'], [1000001, 'one million one'],
+  [2000000, 'two million'], [5000000, 'five million']
+];
+
+/* ── Izris ─────────────────────────────────────────────────────────────── */
+
+const out = document.getElementById('out');
+let total = 0;
+let failed = 0;
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function section(title, note) {
+  const sec = el('section');
+  sec.append(el('h2', null, title));
+  if (note) sec.append(el('p', 'note', note));
+  out.append(sec);
+  return sec;
+}
+
+/** Ena preverjena vrstica: pričakovano proti dobljenemu. */
+function checkRow(host, label, expected, got) {
+  total++;
+  const ok = got === expected;
+  if (!ok) failed++;
+
+  const row = el('div', 'row');
+  row.dataset.state = ok ? 'pass' : 'fail';
+  if (typeof label === 'number' && EDGE.has(label)) row.dataset.edge = '';
+  row.append(el('span', 'mark', ok ? '✓' : '✗'));
+  row.append(el('span', 'n', String(label)));
+
+  const words = el('div');
+  words.append(el('span', 'words', expected));
+  if (!ok) {
+    const gotEl = el('span', 'words', got === '' ? '(prazno)' : got);
+    gotEl.dataset.got = '';
+    words.append(gotEl);
+  }
+  row.append(words);
+  host.append(row);
+}
+
+function runCases(title, note, cases, fn) {
+  const sec = section(title, note);
+  const rows = el('div', 'rows');
+  for (const [n, expected] of cases) checkRow(rows, n, expected, fn(n));
+  sec.append(rows);
+}
+
+/** Kosi morajo sestaviti natanko isto besedo kot numberToWords(). */
+function runChunkIntegrity(title, note, pack, cases) {
+  const sec = section(title, note);
+  const rows = el('div', 'rows');
+  for (const [n] of cases) {
+    const chunks = pack.numberToChunks(n);
+    let joined = '';
+    for (const chunk of chunks) joined += joined === '' || chunk.joined ? chunk.text : ' ' + chunk.text;
+    checkRow(rows, n, pack.numberToWords(n), joined);
+  }
+  sec.append(rows);
+}
+
+/** Vsak kos mora imeti ključ posnetka iz pričakovanega nabora. */
+function runKeyShape(title, note, pack, max) {
+  const sec = section(title, note);
+  const rows = el('div', 'rows');
+  const allowed = new Set(['num.thousand', 'num.million1', 'num.million2', 'num.million3', 'num.million5', 'num.3m', 'num.4m']);
+  for (let i = 0; i <= 99; i++) allowed.add('num.' + i);
+  for (let h = 1; h <= 9; h++) allowed.add('num.' + h * 100);
+
+  const used = new Set();
+  let bad = null;
+  for (let n = 0; n <= 1200; n++) collect(n);
+  for (let n = 1000; n <= max; n += 1000) collect(n);
+  for (const n of [max, max - 1, 45678, 90909, 123456, 250000, 999999]) collect(n);
+
+  function collect(n) {
+    for (const chunk of pack.numberToChunks(n)) {
+      used.add(chunk.key);
+      if (!allowed.has(chunk.key) && bad === null) bad = `${n} → ${chunk.key}`;
+    }
+  }
+
+  checkRow(rows, 'ključi', 'vsi ključi iz nabora', bad === null ? 'vsi ključi iz nabora' : bad);
+  sec.append(rows);
+
+  const keys = Array.from(used).sort((a, b) => {
+    const na = Number(a.slice(4));
+    const nb = Number(b.slice(4));
+    if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+    if (Number.isFinite(na)) return -1;
+    if (Number.isFinite(nb)) return 1;
+    return a.localeCompare(b);
+  });
+  sec.append(el('p', 'note', `Govorni paket potrebuje ${keys.length} posnetkov za cel obseg:`));
+  sec.append(el('div', 'keys', keys.join('  ')));
+}
+
+/** Razgrnjeni kosi — za pripravo govornega paketa in za poudarjanje v sceni. */
+function showChunks(title, note, pack, numbers) {
+  const sec = section(title, note);
+  const host = el('div', 'chunks');
+  for (const n of numbers) {
+    const line = el('div', 'chunkline');
+    line.append(el('span', 'n', String(n)));
+    for (const chunk of pack.numberToChunks(n)) {
+      const box = el('div', 'chunk');
+      if (chunk.joined) box.dataset.joined = '';
+      box.append(el('span', 'txt', chunk.text));
+      box.append(el('span', 'key', chunk.key + ' · ' + chunk.place));
+      line.append(box);
+    }
+    host.append(line);
+  }
+  sec.append(host);
+}
+
+runCases(
+  'Slovenščina — besedne oblike',
+  'Inverzija enic, pisanje skupaj do stotic, samostojni "tisoč", "dva tisoč".',
+  SL_CASES,
+  (n) => sl.numberToWords(n)
+);
+
+runCases(
+  'Slovenščina — sklanjatev milijona',
+  'Dvojina: 1 milijon · 2 milijona · 3 milijoni · 5 milijonov. Sestavljeni števniki (22) gredo v rodilnik.',
+  SL_MILLIONS,
+  (n) => sl.numberToWords(n)
+);
+
+runCases(
+  'Angleščina — besedne oblike',
+  'Vezaj pri deseticah, brez "and", množitelj 1 ostane ("one thousand").',
+  EN_CASES,
+  (n) => en.numberToWords(n)
+);
+
+runChunkIntegrity(
+  'Slovenščina — kosi sestavijo isto besedo',
+  'Kosi so enota govora in poudarka; njihov zlepek mora biti znak za znakom enak besedi.',
+  sl,
+  SL_CASES
+);
+
+runChunkIntegrity(
+  'Angleščina — kosi sestavijo isto besedo',
+  'Isti invariant za angleščino.',
+  en,
+  EN_CASES
+);
+
+runKeyShape(
+  'Ključi posnetkov (sl)',
+  'Vsak kos mora pasti v nabor 0–99 + stotice + "tisoč" + oblike milijona. Če ta preizkus pade, govorni paket ne bo popoln.',
+  sl,
+  1000000
+);
+
+showChunks(
+  'Razgrnjeni kosi (sl)',
+  'Zelena črta = kos se piše STIKOMA s prejšnjim. Scena poudari kos, ki ravno zveni.',
+  sl,
+  [7, 82, 322, 1000, 3050, 4382, 33000, 100000, 999999, 1000000]
+);
+
+/* ── Povzetek ──────────────────────────────────────────────────────────── */
+
+const summary = document.getElementById('summary');
+const chip = el('span', 'chip', failed === 0 ? '✓ vse v redu' : `✗ ${failed} napak`);
+chip.dataset.state = failed === 0 ? 'pass' : 'fail';
+summary.append(chip);
+summary.append(el('b', null, `${total - failed} / ${total}`));
+summary.append(el('span', 'meta', 'preverjenih primerov · sl + en + kosi + ključi'));
+document.title = (failed === 0 ? '✓ ' : '✗ ') + 'numwords — preizkus';
+</script>
+</body>
+</html>

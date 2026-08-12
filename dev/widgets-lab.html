@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vnosni gradniki — laboratorij</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  /* Laboratorij je RAZVOJNO orodje: kontrole tukaj smejo biti navadni gumbi s
+     click-om. Otroški vnos znotraj okvirjev teče izključno prek pointer dogodkov
+     gradnika samega — okvir posnema `.rnd-input-host` iz scene runde. */
+
+  html, body { height: auto; }
+  body {
+    overflow: auto;
+    background:
+      radial-gradient(120% 70% at 50% 0%, var(--night-700), transparent 62%),
+      var(--night-900);
+    padding: calc(var(--safe-t) + var(--sp-5)) var(--sp-5) 240px;
+  }
+
+  .lab-head {
+    max-width: 1180px;
+    margin: 0 auto var(--sp-6);
+    display: grid;
+    gap: var(--sp-3);
+  }
+  .lab-head h1 { font-size: var(--fs-title); font-weight: 600; }
+  .lab-head p { max-width: 62ch; }
+  .lab-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+
+  .lab-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 0;
+    padding: 10px var(--sp-4);
+    min-height: 40px;
+    border-radius: var(--r-pill);
+    font: 600 15px/1 var(--font-ui);
+    color: var(--bone-50);
+    background: color-mix(in srgb, var(--night-600) 90%, transparent);
+    box-shadow: inset 0 0 0 1px var(--night-500);
+    cursor: pointer;
+  }
+  .lab-btn[data-on] { color: var(--night-900); background: var(--lantern-400); box-shadow: none; }
+  .lab-btn:hover { filter: brightness(1.12); }
+
+  /* ── Police z okvirji ─────────────────────────────────────────────────── */
+  .lab-grid {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+    gap: var(--sp-6);
+  }
+  .lab-bay { display: grid; gap: var(--sp-3); align-content: start; }
+  .lab-bay > header { display: grid; gap: 2px; }
+  .lab-bay h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+  .lab-bay code {
+    font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: color-mix(in srgb, var(--lantern-300) 78%, transparent);
+  }
+
+  /* Okvir posnema pravi telefon: 390 px širine, robovi zaslona, palčna cona. */
+  .lab-frame {
+    width: 100%;
+    max-width: 390px;
+    padding: 0 var(--sp-4) var(--sp-4);
+    border-radius: var(--r-lg);
+    background:
+      radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--lantern-500) 9%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--night-800), var(--night-900));
+    box-shadow: var(--sh-float), inset 0 0 0 1px var(--night-600);
+  }
+  .lab-strip {
+    height: 26px;
+    display: grid;
+    place-items: center;
+  }
+  .lab-strip::after {
+    content: "";
+    width: 56px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--night-500) 90%, transparent);
+  }
+  .lab-host {
+    display: grid;
+    min-height: clamp(272px, 45dvh, 400px);
+    align-items: stretch;
+  }
+
+  /* Na ozkem zaslonu naj bo okvir natanko tako širok kot telefon (390 px),
+     sicer merimo tarče na ponarejeni širini. */
+  @media (max-width: 480px) {
+    body { padding-inline: 0; }
+    .lab-head, .lab-bay > header, .lab-row { padding-inline: var(--sp-4); }
+    .lab-frame { border-radius: 0; box-shadow: none; margin-inline: auto; }
+    .lab-log { margin-inline: var(--sp-3); }
+    .lab-log li { display: block; }
+    .lab-log li span + span { margin-left: var(--sp-2); }
+  }
+
+  .lab-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .lab-row .lab-btn { min-height: 36px; padding: 8px 14px; font-size: 14px; }
+
+  /* ── Dnevnik klicev ───────────────────────────────────────────────────── */
+  .lab-log {
+    position: sticky;
+    bottom: var(--sp-4);
+    max-width: 1180px;
+    margin: var(--sp-7) auto 0;
+    padding: var(--sp-4);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--night-800) 94%, transparent);
+    box-shadow: var(--sh-float), inset 0 0 0 1px var(--night-600);
+    backdrop-filter: blur(8px);
+  }
+  .lab-log h2 { font-size: 16px; font-weight: 600; margin-bottom: var(--sp-2); }
+  .lab-log ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 148px;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .lab-log li { display: grid; grid-template-columns: 66px 168px 1fr; gap: var(--sp-3); }
+  .lab-log li span:nth-child(1) { color: color-mix(in srgb, var(--bone-50) 45%, transparent); }
+  .lab-log li span:nth-child(2) { color: var(--lantern-400); }
+  .lab-log li span:nth-child(3) { color: var(--bone-50); }
+  .lab-log .lab-empty { display: block; color: color-mix(in srgb, var(--bone-50) 45%, transparent); }
+</style>
+</head>
+<body>
+
+<div class="lab-head">
+  <h1 class="t-title">Vnosni gradniki — laboratorij</h1>
+  <p class="t-body">
+    Vsi vnosi iz <code>js/engine/input-widgets.js</code> pri pravi širini telefona.
+    Preveri: dva palca hkrati na deljeni številčnici, masa pritiska, velikost tarč,
+    poudarek pravilne vrednosti in da <code>destroy()</code> ne pusti poslušalca.
+  </p>
+  <div class="lab-tools">
+    <button class="lab-btn" id="lang-sl" type="button">Slovensko</button>
+    <button class="lab-btn" id="lang-en" type="button">English</button>
+    <button class="lab-btn" id="all-remount" type="button">Vse ponovno priklopi</button>
+    <button class="lab-btn" id="all-destroy" type="button">Vse uniči</button>
+    <button class="lab-btn" id="log-clear" type="button">Počisti dnevnik</button>
+  </div>
+</div>
+
+<main class="lab-grid" id="grid"></main>
+
+<section class="lab-log">
+  <h2>onAnswer</h2>
+  <ol id="log"><li class="lab-empty">Dnevnik je prazen.</li></ol>
+</section>
+
+<script type="module">
+import { mount } from '../js/engine/input-widgets.js';
+import { setLang, lang } from '../js/content/i18n.js';
+
+/* ── Primeri ─────────────────────────────────────────────────────────────── */
+
+const CASES = [
+  {
+    id: 'choices-glyph',
+    title: 'Izbire — glifi',
+    note: 'kind: choices · 4 · glyph',
+    hl: 'D',
+    spec: {
+      kind: 'choices',
+      choices: [
+        { value: 'B', glyph: 'B' },
+        { value: 'D', glyph: 'D' },
+        { value: 'P', glyph: 'P' },
+        { value: 'R', glyph: 'R' }
+      ]
+    }
+  },
+  {
+    id: 'choices-num',
+    title: 'Izbire — števili',
+    note: 'kind: choices · 2 · label',
+    hl: 15,
+    spec: {
+      kind: 'choices',
+      choices: [
+        { value: 14, label: '14' },
+        { value: 15, label: '15' }
+      ]
+    }
+  },
+  {
+    id: 'choices-words',
+    title: 'Izbire — besede',
+    note: 'kind: choices · 3 · dolgi napisi',
+    hl: 'BOBEN',
+    spec: {
+      kind: 'choices',
+      choices: [
+        { value: 'BANANA', label: 'BANANA' },
+        { value: 'BALON', label: 'BALON' },
+        { value: 'BOBEN', label: 'BOBEN' }
+      ]
+    }
+  },
+  {
+    id: 'choices-emoji',
+    title: 'Izbire — emoji',
+    note: 'kind: choices · 4 · emoji',
+    hl: 'zaba',
+    spec: {
+      kind: 'choices',
+      choices: [
+        { value: 'zoga', emoji: '⚽' },
+        { value: 'zaba', emoji: '🐸' },
+        { value: 'zirafa', emoji: '🦒' },
+        { value: 'zvezda', emoji: '⭐' }
+      ]
+    }
+  },
+  {
+    id: 'choices-image',
+    title: 'Izbire — slike (datotek še ni)',
+    note: 'kind: choices · 2 · image + caption',
+    hl: 'stego',
+    spec: {
+      kind: 'choices',
+      choices: [
+        { value: 'trex', image: '../assets/img/dino/trex.webp', label: 'Tiranozaver' },
+        { value: 'stego', image: '../assets/img/dino/stegosaurus.webp', label: 'Stegozaver' }
+      ]
+    }
+  },
+  {
+    id: 'keypad',
+    title: 'Številčnica',
+    note: 'kind: keypad · maxDigits 2',
+    hl: 17,
+    spec: { kind: 'keypad', maxDigits: 2 }
+  },
+  {
+    id: 'split',
+    title: 'Deljena številčnica (dva palca)',
+    note: 'kind: splitKeypad · desetice + enice',
+    hl: 47,
+    spec: { kind: 'splitKeypad' }
+  },
+  {
+    id: 'digits',
+    title: 'Vnos števk z ločili',
+    note: 'kind: digitEntry · maxDigits 7',
+    hl: 4382,
+    spec: { kind: 'digitEntry', maxDigits: 7 }
+  },
+  {
+    id: 'trace',
+    title: 'Sledenje (tuj modul)',
+    note: 'kind: trace · dinamični uvoz trace-widget.js',
+    hl: null,
+    spec: { kind: 'trace', trace: { glyph: 'A' } }
+  },
+  {
+    id: 'unknown',
+    title: 'Neznana vrsta (ne sme se sesuti)',
+    note: 'kind: hocus-pocus',
+    hl: null,
+    spec: { kind: 'hocus-pocus' }
+  }
+];
+
+/* ── Dnevnik ─────────────────────────────────────────────────────────────── */
+
+const logEl = document.getElementById('log');
+let logCount = 0;
+
+function log(caseId, text) {
+  if (logCount === 0) logEl.replaceChildren();
+  logCount += 1;
+  const now = new Date();
+  const stamp =
+    String(now.getHours()).padStart(2, '0') + ':' +
+    String(now.getMinutes()).padStart(2, '0') + ':' +
+    String(now.getSeconds()).padStart(2, '0');
+  const li = document.createElement('li');
+  for (const part of [stamp, caseId, text]) {
+    const span = document.createElement('span');
+    span.textContent = part;
+    li.append(span);
+  }
+  logEl.prepend(li);
+  while (logEl.children.length > 60) logEl.lastElementChild.remove();
+}
+
+function describe(value) {
+  if (value === null || value === undefined) return String(value);
+  if (typeof value === 'object') return JSON.stringify(value);
+  return typeof value + ' ' + JSON.stringify(value);
+}
+
+/* ── Okvirji ─────────────────────────────────────────────────────────────── */
+
+const grid = document.getElementById('grid');
+const bays = [];
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+for (const item of CASES) {
+  const bay = el('section', 'lab-bay');
+
+  const header = el('header');
+  header.append(el('h2', null, item.title), el('code', null, item.note));
+
+  const frame = el('div', 'lab-frame');
+  const host = el('div', 'lab-host');
+  frame.append(el('div', 'lab-strip'), host);
+
+  const row = el('div', 'lab-row');
+  const btnDisable = el('button', 'lab-btn', 'Onemogoči');
+  const btnHl = el('button', 'lab-btn', 'Poudari');
+  const btnRemount = el('button', 'lab-btn', 'Priklopi znova');
+  const btnDestroy = el('button', 'lab-btn', 'Uniči');
+  for (const b of [btnDisable, btnHl, btnRemount, btnDestroy]) b.type = 'button';
+  if (item.hl === null) btnHl.disabled = true;
+  row.append(btnDisable, btnHl, btnRemount, btnDestroy);
+
+  bay.append(header, frame, row);
+  grid.append(bay);
+
+  const state = {
+    id: item.id,
+    spec: item.spec,
+    hl: item.hl,
+    host,
+    handle: null,
+    disabled: false,
+    highlighted: false,
+    btnDisable,
+    btnHl
+  };
+  bays.push(state);
+
+  btnDisable.addEventListener('click', () => {
+    state.disabled = !state.disabled;
+    state.handle?.setDisabled(state.disabled);
+    btnDisable.textContent = state.disabled ? 'Omogoči' : 'Onemogoči';
+    btnDisable.toggleAttribute('data-on', state.disabled);
+    log(item.id, 'setDisabled(' + state.disabled + ')');
+  });
+
+  btnHl.addEventListener('click', () => {
+    state.highlighted = !state.highlighted;
+    const value = state.highlighted ? item.hl : null;
+    state.handle?.highlight(value);
+    btnHl.toggleAttribute('data-on', state.highlighted);
+    log(item.id, 'highlight(' + describe(value) + ')');
+  });
+
+  btnRemount.addEventListener('click', () => remount(state));
+  btnDestroy.addEventListener('click', () => {
+    destroy(state);
+    log(item.id, 'destroy()');
+  });
+}
+
+function destroy(state) {
+  try {
+    state.handle?.destroy();
+  } catch (err) {
+    log(state.id, 'NAPAKA destroy: ' + err.message);
+  }
+  state.handle = null;
+  state.host.replaceChildren();
+}
+
+function remount(state) {
+  destroy(state);
+  state.disabled = false;
+  state.highlighted = false;
+  state.btnDisable.textContent = 'Onemogoči';
+  state.btnDisable.removeAttribute('data-on');
+  state.btnHl.removeAttribute('data-on');
+  try {
+    state.handle = mount(state.host, state.spec, {
+      onAnswer: (value) => log(state.id, 'onAnswer(' + describe(value) + ')'),
+      disabled: false
+    });
+  } catch (err) {
+    log(state.id, 'NAPAKA mount: ' + err.message);
+    console.error(err);
+  }
+}
+
+function remountAll() {
+  for (const state of bays) remount(state);
+}
+
+/* ── Krmilje strani ──────────────────────────────────────────────────────── */
+
+const btnSl = document.getElementById('lang-sl');
+const btnEn = document.getElementById('lang-en');
+
+function paintLang() {
+  const active = lang();
+  btnSl.toggleAttribute('data-on', active === 'sl');
+  btnEn.toggleAttribute('data-on', active === 'en');
+  document.documentElement.lang = active;
+}
+
+btnSl.addEventListener('click', () => { setLang('sl'); paintLang(); remountAll(); });
+btnEn.addEventListener('click', () => { setLang('en'); paintLang(); remountAll(); });
+document.getElementById('all-remount').addEventListener('click', remountAll);
+document.getElementById('all-destroy').addEventListener('click', () => {
+  for (const state of bays) destroy(state);
+  log('vsi', 'destroy()');
+});
+document.getElementById('log-clear').addEventListener('click', () => {
+  logCount = 0;
+  logEl.replaceChildren(el('li', 'lab-empty', 'Dnevnik je prazen.'));
+});
+
+paintLang();
+remountAll();
+
+/* Ročno preverjanje puščanja: window.__leak() prešteje elemente v okvirjih. */
+window.__leak = () => bays.map((b) => b.id + ': ' + b.host.querySelectorAll('*').length);
+</script>
+</body>
+</html>

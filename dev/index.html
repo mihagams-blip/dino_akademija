@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dev orodja — Dino Akademija</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<style>
+  body { overflow: auto; }
+  main { padding: var(--sp-6) var(--sp-4) var(--sp-8); max-width: 640px; margin-inline: auto; }
+  h1 { font: 600 var(--fs-title)/1.15 var(--font-ui); margin-bottom: var(--sp-2); }
+  .lead { font: 400 var(--fs-body)/1.5 var(--font-ui); color: color-mix(in srgb, var(--bone-50) 66%, transparent); margin-bottom: var(--sp-6); }
+  h2 { font: 600 20px/1.2 var(--font-ui); color: var(--lantern-400); margin: var(--sp-6) 0 var(--sp-3); }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
+  a.card {
+    display: block; padding: var(--sp-4);
+    background: color-mix(in srgb, var(--night-600) 80%, transparent);
+    box-shadow: 0 0 0 1px var(--night-500) inset;
+    border-radius: var(--r-md); text-decoration: none; color: var(--bone-50);
+    transition: transform var(--dur-micro) var(--ease-micro);
+  }
+  a.card:active { transform: scale(.985); }
+  a.card b { display: block; font: 600 18px/1.3 var(--font-ui); }
+  a.card span { font: 400 var(--fs-small)/1.45 var(--font-ui); color: color-mix(in srgb, var(--bone-50) 60%, transparent); }
+  code { font: 500 13px/1.6 ui-monospace, Menlo, monospace; background: var(--night-700); padding: 2px 6px; border-radius: 6px; color: var(--lantern-300); }
+  .cmd { background: var(--night-900); border-radius: var(--r-md); padding: var(--sp-4); margin-top: var(--sp-3); }
+  .cmd p { font: 400 var(--fs-small)/1.9 ui-monospace, Menlo, monospace; color: var(--bone-100); white-space: pre-wrap; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dino Akademija — dev</h1>
+  <p class="lead">Strežnik: <code>preview_start</code> z imenom <code>dino-akademija</code>, port 8104.</p>
+
+  <h2>Aplikacija</h2>
+  <ul>
+    <li><a class="card" href="../index.html"><b>Igra</b><span>index.html — pravi zagon</span></a></li>
+  </ul>
+
+  <h2>Laboratoriji elementov</h2>
+  <ul>
+    <li><a class="card" href="widgets-lab.html"><b>Vnosni gradniki</b><span>izbire, tipkovnica, deljena tipkovnica, vnos števk, sledenje</span></a></li>
+    <li><a class="card" href="round-lab.html"><b>Zaslon runde</b><span>naloga, popravek, flash, konec runde</span></a></li>
+    <li><a class="card" href="audio-lab.html"><b>Zvok</b><span>učinki, ambient, vsi posnetki po jezikih</span></a></li>
+    <li><a class="card" href="strokes-review.html"><b>Poteze glifov</b><span>58 glifov s potezami za sledenje</span></a></li>
+  </ul>
+
+  <h2>Vsebina in preverbe</h2>
+  <ul>
+    <li><a class="card" href="font-check.html"><b>Pisave</b><span>Andika (a, g, Č Š Ž, l/I/1) in Fredoka</span></a></li>
+    <li><a class="card" href="i18n-check.html"><b>Dvojezičnost</b><span>ujemanje ključev sl/en, besedišče črk, emoji</span></a></li>
+    <li><a class="card" href="contact-sheet.html"><b>Kartice dinozavrov</b><span>22 kartic v obeh jezikih + preverba mostičkov</span></a></li>
+    <li><a class="card" href="numwords-tests.html"><b>Številske besede</b><span>dvainosemdeset, dva tisoč, pasti z ničlo</span></a></li>
+    <li><a class="card" href="engine-tests.html"><b>Engine</b><span>šablona runde, requeue, pasovi, milost, žreb</span></a></li>
+  </ul>
+
+  <h2>Dokumenti</h2>
+  <ul>
+    <li><a class="card" href="art-bible.md"><b>Art bible</b><span>paleta, tipografija, svetloba, gibanje, prompt niz</span></a></li>
+    <li><a class="card" href="CONTRACTS.md"><b>Pogodbe modulov</b><span>vmesniki, ki jih agenti spoštujejo</span></a></li>
+    <li><a class="card" href="critique-protocol.md"><b>Protokol kritike</b><span>kako element doseže AAA</span></a></li>
+    <li><a class="card" href="image-prompts.md"><b>Prompti za slike</b><span>stilski niz + vse scene, ikone, dinozavri</span></a></li>
+    <li><a class="card" href="research-branje.md"><b>Raziskava: branje</b><span>zlogi vs. glasovi, metodika opismenjevanja</span></a></li>
+    <li><a class="card" href="dino-sources.md"><b>Viri za dinozavre</b><span>od kod so dolžine in teže</span></a></li>
+  </ul>
+
+  <h2>Ukazi</h2>
+  <div class="cmd">
+    <p>./tools/shot.sh /index.html home 390 844
+./tools/shot.sh /dev/widgets-lab.html widgets 390 2400
+./tools/optimize-img.sh ~/Downloads/x.png assets/img/dinos/trex.webp 900
+./tools/make-audio.sh</p>
+  </div>
+</main>
+</body>
+</html>
